@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050507">
+<title>WINLOCKER — Simulation</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--red:#ff173d;--red2:#a90024;--bg:#050507}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:Arial,Helvetica,sans-serif}
+body{min-height:100svh;overflow:hidden}
+.app{position:relative;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px calc(28px + env(safe-area-inset-bottom));isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#31000d 0,#130008 32%,#050507 72%)}
+.app:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.22;background:repeating-linear-gradient(0deg,transparent 0 3px,#ff193d12 4px 5px)}
+.app:after{content:"";position:absolute;inset:-40%;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#ff173d0c 49%,transparent 56%);animation:sweep 7s linear infinite}
+@keyframes sweep{from{transform:translateX(-35%)}to{transform:translateX(35%)}}
+.noise{position:absolute;inset:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")}
+.top{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;color:#8f8990;font:700 10px/1.2 monospace;letter-spacing:2px}
+.status{color:#ff526b;border:1px solid #6e1026;padding:7px 10px;border-radius:4px;background:#26000a}
+.mark{font:700 10px monospace;letter-spacing:5px;color:#8d142c;margin-bottom:25px;text-align:center}
+.logo-wrap{position:relative;text-align:center;margin:0 0 22px}
+.logo{position:relative;font-size:clamp(43px,13vw,76px);font-weight:1000;letter-spacing:clamp(2px,1vw,8px);line-height:1;text-shadow:0 0 8px #ff173d,0 0 24px #ff173d99,0 0 60px #ff173d55;animation:flicker 4s infinite}
+.logo:before,.logo:after{content:"WINLOCKER";position:absolute;inset:0;overflow:hidden;opacity:.55;pointer-events:none}
+.logo:before{color:#00e5ff;transform:translate(2px,0);clip-path:inset(0 0 58% 0);animation:glitch1 3.2s infinite}
+.logo:after{color:#ff1744;transform:translate(-2px,0);clip-path:inset(62% 0 0 0);animation:glitch2 2.7s infinite}
+@keyframes flicker{0%,94%,96%,98%,100%{opacity:1}95%,97%{opacity:.68}}
+@keyframes glitch1{0%,88%,90%,100%{transform:translate(2px,0)}89%{transform:translate(-7px,-2px)}}
+@keyframes glitch2{0%,74%,76%,100%{transform:translate(-2px,0)}75%{transform:translate(8px,2px)}}
+.line{width:min(78vw,340px);height:1px;background:linear-gradient(90deg,transparent,var(--red),transparent);box-shadow:0 0 15px var(--red);margin:5px 0 25px}
+.warning{display:flex;align-items:center;gap:9px;color:#ff667c;font:700 11px monospace;letter-spacing:2px;margin-bottom:12px}
+.warning .dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.message{text-align:center;color:#c5b7bd;font-size:13px;line-height:1.6;max-width:310px}
+.console{width:min(88vw,350px);margin-top:30px;border:1px solid #501020;background:#090609cc;padding:13px 15px;box-shadow:0 0 30px #ff173d12}
+.console-head{display:flex;justify-content:space-between;color:#8e6671;font:10px monospace;letter-spacing:1.5px;margin-bottom:10px}
+.console-row{font:11px/1.8 monospace;color:#d24b65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.console-row span{color:#777}
+.cursor{display:inline-block;width:7px;height:12px;background:var(--red);vertical-align:-2px;margin-left:4px;animation:blink .8s steps(2) infinite}
+.actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;justify-content:center}
+button{font:700 11px monospace;letter-spacing:1px;color:#ff8b9d;background:#19050b;border:1px solid #72132a;border-radius:3px;padding:12px 15px;min-height:42px}
+button:active{background:#390713;transform:scale(.97)}
+button.primary{background:#7d0923;color:white;border-color:#ff365b;box-shadow:0 0 18px #ff173d30}
+.footer{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:15px;right:15px;text-align:center;color:#67545a;font:9px/1.5 monospace;letter-spacing:.5px}
+.toast{position:absolute;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#250711;border:1px solid #77203a;color:#ff9bab;padding:9px 13px;font:10px monospace;opacity:0;transition:opacity .2s;white-space:nowrap}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+<div class="noise"></div>
+<div class="top"><span>ANDROID INTERFACE / DEMO</span><span class="status">● SIMULATION</span></div>
+<div class="toast" id="toast">ЭТО ТОЛЬКО ДЕМОНСТРАЦИЯ</div>
+<div class="mark">SYSTEM DISPLAY // 01</div>
+<div class="logo-wrap"><div class="logo">WINLOCKER</div></div>
+<div class="line"></div>
+<div class="warning"><i class="dot"></i> ВНИМАНИЕ • ДЕМО-ЭКРАН</div>
+<div class="message">Экран стилизован под системную блокировку.<br>Ваш телефон и Telegram остаются полностью доступны.</div>
+<section class="console" aria-label="Демонстрационные системные сообщения">
+  <div class="console-head"><span>STATUS LOG</span><span>LOCAL DEMO</span></div>
+  <div class="console-row"><span>[00:00:01]</span> interface initialized</div>
+  <div class="console-row"><span>[00:00:02]</span> visual effect: <b>ACTIVE</b></div>
+  <div class="console-row"><span>[00:00:03]</span> device lock: <b>NOT ACTIVE</b></div>
+  <div class="console-row"><span>[READY]</span> waiting for interaction<span class="cursor"></span></div>
+</section>
+<div class="actions">
+  <button class="primary" id="sound">ВКЛЮЧИТЬ ЗВУК</button>
+  <button id="effect">ГЛИТЧ-ЭФФЕКТ</button>
+  <button id="info">ИНФОРМАЦИЯ</button>
+</div>
+<div class="footer">WINLOCKER VISUAL SIMULATION • НЕ БЛОКИРУЕТ УСТРОЙСТВО • ВЫХОД ДОСТУПЕН ЧЕРЕЗ TELEGRAM</div>
+</main>
+<script>
+(() => {
+  const tg=window.Telegram?.WebApp;
+  if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#050507');tg.setBackgroundColor('#050507');}catch(e){}}
+  let audio=null, enabled=false;
+  const soundBtn=document.getElementById('sound');
+  const toast=document.getElementById('toast');
+  function showToast(text){toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800);}
+  function beep(freq=440,duration=.12){
+    if(!enabled)return;
+    try{audio ||= new (window.AudioContext||window.webkitAudioContext)();
+      const o=audio.createOscillator(),g=audio.createGain();o.type='sawtooth';o.frequency.value=freq;g.gain.value=.025;
+      o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.stop(audio.currentTime+duration);
+    }catch(e){}
+  }
+  soundBtn.addEventListener('click',async()=>{
+    enabled=!enabled;soundBtn.textContent=enabled?'ВЫКЛЮЧИТЬ ЗВУК':'ВКЛЮЧИТЬ ЗВУК';
+    if(enabled){try{audio ||= new (window.AudioContext||window.webkitAudioContext)();await audio.resume();}catch(e){}beep(620,.16);showToast('ЗВУКОВОЙ ЭФФЕКТ ВКЛЮЧЁН');}
+    else showToast('ЗВУК ВЫКЛЮЧЕН');
+  });
+  document.getElementById('effect').addEventListener('click',()=>{
+    const app=document.querySelector('.app');app.animate([{filter:'brightness(1)'},{filter:'brightness(2) hue-rotate(25deg)',transform:'translateX(-3px)'},{filter:'brightness(.7)',transform:'translateX(3px)'},{filter:'brightness(1)',transform:'none'}],{duration:420});
+    beep(170,.18);showToast('GLITCH EFFECT');
+  });
+  document.getElementById('info').addEventListener('click',()=>showToast('БЕЗОПАСНАЯ ВИЗУАЛЬНАЯ СИМУЛЯЦИЯ'));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)showToast('ДЕМО АКТИВНО');});
+})();
+</script>
+</body>
+</html>
